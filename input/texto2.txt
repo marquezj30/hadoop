@@ -1,0 +1,3 @@
+El mapper lee datos y emite pares clave valor.
+El reducer agrupa valores por clave y produce un resultado.
+Hadoop Streaming permite usar Python como mapper y reducer.

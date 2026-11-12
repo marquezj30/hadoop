@@ -1,0 +1,3 @@
+Hadoop es un framework para procesamiento distribuido.
+Hadoop permite procesar grandes volumenes de datos.
+MapReduce es un modelo de programacion usado en Hadoop.
