@@ -1,0 +1,4 @@
+datos/
+*.crc
+__pycache__/
+*.pyc

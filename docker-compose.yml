@@ -1,0 +1,178 @@
+x-env: &hadoop-env
+  HADOOP_HOME: /opt/hadoop
+  HADOOP_CONF_DIR: /opt/hadoop/conf
+  HADOOP_OPTS: -Djava.net.preferIPv4Stack=true
+
+x-common: &hadoop-common
+  image: apache/hadoop:3
+  user: root
+  volumes:
+    - ./hadoop-config:/opt/hadoop/conf:ro
+
+services:
+  namenode:
+    <<: *hadoop-common
+    hostname: namenode
+    container_name: hadoop-namenode
+    command: ["hdfs", "namenode"]
+    environment:
+      <<: *hadoop-env
+      ENSURE_NAMENODE_DIR: /opt/hadoop/data/namenode/current
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+      - namenode-data:/opt/hadoop/data/namenode
+    ports:
+      - "9870:9870"
+    networks: [hadoop]
+
+  datanode1:
+    <<: *hadoop-common
+    hostname: datanode1
+    container_name: hadoop-datanode1
+    command: ["hdfs", "datanode"]
+    environment:
+      <<: *hadoop-env
+      WAITFOR: namenode:9000
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+      - datanode1-data:/opt/hadoop/data/datanode
+    ports:
+      - "9864:9864"
+    networks: [hadoop]
+
+  datanode2:
+    <<: *hadoop-common
+    hostname: datanode2
+    container_name: hadoop-datanode2
+    command: ["hdfs", "datanode"]
+    environment:
+      <<: *hadoop-env
+      WAITFOR: namenode:9000
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+      - datanode2-data:/opt/hadoop/data/datanode
+    networks: [hadoop]
+
+  datanode3:
+    <<: *hadoop-common
+    hostname: datanode3
+    container_name: hadoop-datanode3
+    command: ["hdfs", "datanode"]
+    environment:
+      <<: *hadoop-env
+      WAITFOR: namenode:9000
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+      - datanode3-data:/opt/hadoop/data/datanode
+    networks: [hadoop]
+
+  resourcemanager:
+    <<: *hadoop-common
+    hostname: resourcemanager
+    container_name: hadoop-resourcemanager
+    command: ["yarn", "resourcemanager"]
+    environment:
+      <<: *hadoop-env
+      WAITFOR: namenode:9000
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+    ports:
+      - "8088:8088"
+    networks: [hadoop]
+
+  nodemanager1:
+    <<: *hadoop-common
+    hostname: nodemanager1
+    container_name: hadoop-nodemanager1
+    command: ["yarn", "nodemanager"]
+    environment:
+      <<: *hadoop-env
+      WAITFOR: resourcemanager:8031
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+      - nodemanager1-local:/opt/hadoop/data/yarn/local
+      - nodemanager1-logs:/opt/hadoop/data/yarn/logs
+    ports:
+      - "8042:8042"
+    networks: [hadoop]
+
+  nodemanager2:
+    <<: *hadoop-common
+    hostname: nodemanager2
+    container_name: hadoop-nodemanager2
+    command: ["yarn", "nodemanager"]
+    environment:
+      <<: *hadoop-env
+      WAITFOR: resourcemanager:8031
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+      - nodemanager2-local:/opt/hadoop/data/yarn/local
+      - nodemanager2-logs:/opt/hadoop/data/yarn/logs
+    networks: [hadoop]
+
+  nodemanager3:
+    <<: *hadoop-common
+    hostname: nodemanager3
+    container_name: hadoop-nodemanager3
+    command: ["yarn", "nodemanager"]
+    environment:
+      <<: *hadoop-env
+      WAITFOR: resourcemanager:8031
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+      - nodemanager3-local:/opt/hadoop/data/yarn/local
+      - nodemanager3-logs:/opt/hadoop/data/yarn/logs
+    networks: [hadoop]
+
+  historyserver:
+    <<: *hadoop-common
+    hostname: historyserver
+    container_name: hadoop-historyserver
+    command: ["mapred", "historyserver"]
+    environment:
+      <<: *hadoop-env
+      WAITFOR: resourcemanager:8032
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+    ports:
+      - "19888:19888"
+    networks: [hadoop]
+
+  client:
+    <<: *hadoop-common
+    hostname: client
+    container_name: hadoop-client
+    command: ["tail", "-f", "/dev/null"]
+    working_dir: /workspace
+    environment:
+      <<: *hadoop-env
+      WAITFOR: resourcemanager:8032
+      WAITFOR_TIMEOUT: 180
+    volumes:
+      - ./hadoop-config:/opt/hadoop/conf:ro
+      - .:/workspace
+    networks: [hadoop]
+
+volumes:
+  namenode-data:
+  datanode1-data:
+  datanode2-data:
+  datanode3-data:
+  nodemanager1-local:
+  nodemanager1-logs:
+  nodemanager2-local:
+  nodemanager2-logs:
+  nodemanager3-local:
+  nodemanager3-logs:
+
+networks:
+  hadoop:
+    name: hadoop-net
