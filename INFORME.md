@@ -233,6 +233,15 @@ trunque la instrucción final (`PipeMapRed failed`).
 
 ### 5.2 Clúster HDFS + YARN y datos pesados
 
+**0. Iniciar Docker Desktop y comprobar el motor:**
+
+```powershell
+Start-Process 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
+docker info --format '{{.ServerVersion}}'
+```
+
+Espera 30–90 s hasta que aparezca la versión del servidor (en la prueba: `29.3.1`).
+
 **1. Levantar el clúster:**
 
 ```powershell
@@ -266,12 +275,26 @@ docker compose exec -T client hdfs fsck /user/hadoop/entrada
 **4. Ejecutar el job:**
 
 ```powershell
+# Job (tarda ~4 min; no pegues nada hasta ver "real" y el prompt)
 docker compose exec -T client bash /workspace/ejecutar-job.sh /user/hadoop/entrada /user/hadoop/salida 4 WordCount1GB
+
+# Verificación
+docker compose exec -T client hdfs dfs -ls /user/hadoop/salida
+docker compose exec -T client bash -lc 'echo LINEAS=$(hdfs dfs -cat /user/hadoop/salida/part-* | wc -l)'
 docker compose exec -T client hdfs dfs -cat /user/hadoop/salida/part-*
 ```
 
 `ejecutar-job.sh` recibe cuatro argumentos: entrada, salida, número de reducers y
 nombre del job. Borra la salida anterior antes de correr, por lo que es reproducible.
+La verificación debe mostrar `_SUCCESS` + 4 archivos `part-*` y `LINEAS=37`.
+
+Para comparar con el ejercicio pequeño (mismas palabras, conteos multiplicados):
+
+```powershell
+Get-Content output-local\part-00000
+docker compose exec -T client hdfs dfs -cat /user/hadoop/salida-final/part-*
+docker compose exec -T client hdfs dfs -cat /user/hadoop/salida/part-* | Sort-Object -Descending
+```
 
 **5. Probar tolerancia a fallos:**
 
@@ -294,18 +317,36 @@ docker stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
 
 ### 5.3 Prueba limpia desde cero
 
-Para repetir desde cero eliminando contenedores y volúmenes:
+Secuencia completa usada en la repetición (con los 1 GB **ya generados** en `datos/`,
+así que se omite `generar_datos.py`):
 
 ```powershell
+cd C:\Users\LENOVO\hadoop-wordcount
 docker compose down -v
 docker compose up -d
+docker compose ps
+docker compose exec -T client hdfs dfs -mkdir -p /user/hadoop/entrada
+docker compose exec -T client bash -lc 'hdfs dfs -put -f /workspace/datos/parte_* /user/hadoop/entrada/'
+docker compose exec -T client hdfs dfs -du -h /user/hadoop/entrada
+docker compose exec -T client hdfs fsck /user/hadoop/entrada
+docker compose exec -T client bash /workspace/ejecutar-job.sh /user/hadoop/entrada /user/hadoop/salida 4 WordCount1GB
+docker compose exec -T client hdfs dfs -ls /user/hadoop/salida
+docker compose exec -T client bash -lc 'echo LINEAS=$(hdfs dfs -cat /user/hadoop/salida/part-* | wc -l)'
 ```
 
-`down -v` borra el HDFS anterior, por eso hay que volver a subir los archivos con el
-paso 3. No borra la carpeta local `datos/`.
+`down -v` borra el HDFS anterior, por eso hay que volver a subir los archivos. No borra
+la carpeta local `datos/`. En una **segunda terminal** deja corriendo `docker stats`
+(punto 6) antes de lanzar el job.
 
 > Si solo se hace `docker compose down` (sin `-v`), los volúmenes se conservan y
 > `/user/hadoop/entrada` sigue disponible.
+
+Quien clone el repositorio **sí** debe generar los datos, insertando este paso después
+del `cd` y antes del `up -d`:
+
+```powershell
+python generar_datos.py 1024 128 datos
+```
 
 ### 5.4 Qué debe aparecer en la terminal y cuánto esperar
 
