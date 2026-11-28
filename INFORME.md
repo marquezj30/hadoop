@@ -206,6 +206,7 @@ docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
 | `python: command not found` o el mapper lee el texto como código | PowerShell rompió las comillas de `-mapper "python mapper.py"`. Usa siempre `ejecutar-job.sh`, como en el punto 5.2. |
 | `PipeMapRed failed` en modo local | Falta la línea final `:` del bloque here-string del punto 5.1. |
 | `Output directory ... already exists` | Los scripts borran la salida antes de ejecutar; si haces un job manual, bórrala tú. |
+| No aparecen los contadores (`Map input records`, etc.) en la terminal | `hadoop-config/log4j.properties` debe tener `log4j.rootLogger=INFO, console`. Con `ERROR` los mensajes informativos se ocultan. También se pueden ver en el HistoryServer (`:19888`) o con `yarn logs -applicationId <id>`. |
 | Aparecen archivos `.crc` | Son sumas de verificación de Hadoop; se ignoran o se borran. |
 
 ---
